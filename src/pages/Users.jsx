@@ -8,6 +8,8 @@ function Users() {
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [newUser, setNewUser] = useState({ name: '', email: '', city: '' })
+  const [formErrors, setFormErrors] = useState({})
+  const [deleteTarget, setDeleteTarget] = useState(null)
 
   useEffect(() => {
     fetch('https://jsonplaceholder.typicode.com/users')
@@ -27,7 +29,20 @@ function Users() {
 
   const handleAdd = (e) => {
     e.preventDefault()
-    if (!newUser.name || !newUser.email || !newUser.city) return
+    const errors = {}
+
+    if (!newUser.name.trim()) errors.name = 'Name is required'
+    if (!newUser.email.trim()) {
+      errors.email = 'Email is required'
+    } else if (!/\S+@\S+\.\S+/.test(newUser.email)) {
+      errors.email = 'Enter a valid email'
+    }
+    if (!newUser.city.trim()) errors.city = 'City is required'
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors)
+      return
+    }
 
     const user = {
       id: Date.now(),
@@ -38,11 +53,13 @@ function Users() {
 
     setUsers([...users, user])
     setNewUser({ name: '', email: '', city: '' })
+    setFormErrors({})
     setShowForm(false)
   }
 
-  const handleDelete = (id) => {
-    setUsers(users.filter((u) => u.id !== id))
+  const confirmDelete = () => {
+    setUsers(users.filter((u) => u.id !== deleteTarget.id))
+    setDeleteTarget(null)
   }
 
   const filtered = users.filter((u) =>
@@ -56,31 +73,40 @@ function Users() {
     <div className="users-page">
       <div className="users-header">
         <h2>Users</h2>
-        <button className="add-btn" onClick={() => setShowForm(!showForm)}>
+        <button className="add-btn" onClick={() => { setShowForm(!showForm); setFormErrors({}) }}>
           {showForm ? 'Cancel' : '+ Add User'}
         </button>
       </div>
 
       {showForm && (
         <form className="add-form" onSubmit={handleAdd}>
-          <input
-            type="text"
-            placeholder="Name"
-            value={newUser.name}
-            onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-          />
-          <input
-            type="email"
-            placeholder="Email"
-            value={newUser.email}
-            onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-          />
-          <input
-            type="text"
-            placeholder="City"
-            value={newUser.city}
-            onChange={(e) => setNewUser({ ...newUser, city: e.target.value })}
-          />
+          <div className="form-field">
+            <input
+              type="text"
+              placeholder="Name"
+              value={newUser.name}
+              onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+            />
+            {formErrors.name && <span className="field-error">{formErrors.name}</span>}
+          </div>
+          <div className="form-field">
+            <input
+              type="text"
+              placeholder="Email"
+              value={newUser.email}
+              onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+            />
+            {formErrors.email && <span className="field-error">{formErrors.email}</span>}
+          </div>
+          <div className="form-field">
+            <input
+              type="text"
+              placeholder="City"
+              value={newUser.city}
+              onChange={(e) => setNewUser({ ...newUser, city: e.target.value })}
+            />
+            {formErrors.city && <span className="field-error">{formErrors.city}</span>}
+          </div>
           <button type="submit">Add</button>
         </form>
       )}
@@ -112,7 +138,7 @@ function Users() {
                 <td>{user.email}</td>
                 <td>{user.address?.city}</td>
                 <td>
-                  <button className="delete-btn" onClick={() => handleDelete(user.id)}>
+                  <button className="delete-btn" onClick={() => setDeleteTarget(user)}>
                     Delete
                   </button>
                 </td>
@@ -121,6 +147,19 @@ function Users() {
           )}
         </tbody>
       </table>
+
+      {deleteTarget && (
+        <div className="modal-overlay">
+          <div className="modal-box">
+            <h3>Confirm Delete</h3>
+            <p>Are you sure you want to delete <strong>{deleteTarget.name}</strong>?</p>
+            <div className="modal-actions">
+              <button className="modal-cancel" onClick={() => setDeleteTarget(null)}>Cancel</button>
+              <button className="modal-delete" onClick={confirmDelete}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

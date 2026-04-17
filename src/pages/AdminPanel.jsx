@@ -1,9 +1,18 @@
-import { NavLink, Routes, Route, Navigate } from 'react-router-dom'
+import { NavLink, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import Dashboard from './Dashboard'
 import Users from './Users'
 import './AdminPanel.css'
 
 function AdminPanel() {
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    logout()
+    navigate('/')
+  }
+
   return (
     <div className="admin-layout">
       <aside className="sidebar">
@@ -16,6 +25,7 @@ function AdminPanel() {
             Users
           </NavLink>
         </nav>
+        <button className="logout-btn" onClick={handleLogout}>Logout</button>
       </aside>
 
       <main className="main-content">
